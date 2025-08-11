@@ -359,6 +359,13 @@ cursor management, and process buffering for superior user experience."
   (setq-local cursor-in-non-selected-windows nil)
   (setq-local blink-cursor-mode nil)
   (setq-local cursor-type nil)  ; Let vterm handle the cursor entirely
+  ;; But restore cursor in copy mode
+  (add-hook 'vterm-copy-mode-hook
+            (lambda ()
+              (if vterm-copy-mode
+                  (setq-local cursor-type 'box)  ; Show cursor in copy mode
+                (setq-local cursor-type nil)))   ; Hide cursor in normal mode
+            nil t)
   ;; Increase process read buffering to batch more updates together
   (when-let ((proc (get-buffer-process (current-buffer))))
     (set-process-query-on-exit-flag proc nil)
@@ -435,7 +442,14 @@ This function binds:
     ;; For eat, we need to modify the semi-char mode map which is the default
     ;; We use local-set-key to make it buffer-local
     (local-set-key (kbd "S-<return>") #'claude-code-ide-insert-newline)
-    (local-set-key (kbd "C-<escape>") #'claude-code-ide-send-escape))
+    (local-set-key (kbd "C-<escape>") #'claude-code-ide-send-escape)
+    ;; Handle cursor visibility for eat-emacs-mode
+    (add-hook 'eat-emacs-mode-hook
+              (lambda ()
+                (if eat-emacs-mode
+                    (setq-local cursor-type 'box)  ; Show cursor in emacs mode
+                  (setq-local cursor-type nil)))   ; Hide cursor in terminal mode
+              nil t))
    (t
     (error "Unknown terminal backend: %s" claude-code-ide-terminal-backend))))
 
